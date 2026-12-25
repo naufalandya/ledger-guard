@@ -1,0 +1,227 @@
+{
+  "generated_at": "2026-12-25T20:05:49.9484513Z",
+  "go_version": "go1.25.5",
+  "key_id": "lg-sim-ed25519-01",
+  "public_key_hex": "c28c7f5457ac483840c35fc86c8d6760f305f4d624b7fe26fbb16ebe606878ff",
+  "total_scenarios": 11,
+  "passed_scenarios": 11,
+  "scenarios": [
+    {
+      "id": "SC-01",
+      "name": "Clean Multi-Leg IDR Settlement + PPN \u0026 Fee Split",
+      "category": "Happy Path",
+      "expected_outcome": "APPROVED_AND_COMMITTED",
+      "actual_outcome": "APPROVED_AND_COMMITTED",
+      "passed": true,
+      "idempotency_key": "idem_settlement_2026_001",
+      "replay": false,
+      "committed": true,
+      "receipt_id": "rcpt_7a0a86c2cebe5e49",
+      "diff_hash": "fe7c8c1c3b1b11ee09556bedf48f849c801edd4d437066a4db8fd7e77eadfa86",
+      "detail": "Committed je_000001; 4 legs balanced at Rp 10.000.000,00; Ed25519 receipt verified",
+      "duration_micros": 1109
+    },
+    {
+      "id": "SC-02",
+      "name": "Double-Retry Idempotency Replay (Network Timeout Recovery)",
+      "category": "Idempotency",
+      "expected_outcome": "APPROVED_REPLAY_NO_DOUBLE_DEBIT",
+      "actual_outcome": "APPROVED_REPLAY (commit_replayed=true)",
+      "passed": true,
+      "idempotency_key": "idem_settlement_2026_001",
+      "replay": true,
+      "committed": false,
+      "receipt_id": "rcpt_7a0a86c2cebe5e49",
+      "diff_hash": "fe7c8c1c3b1b11ee09556bedf48f849c801edd4d437066a4db8fd7e77eadfa86",
+      "detail": "Returned original cached Ed25519 receipt; zero duplicate debit applied to settlement pool",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-03",
+      "name": "Mutated-Payload Replay Attack (Destination Swap)",
+      "category": "Idempotency Security",
+      "expected_outcome": "REJECTED:IDEMPOTENCY_CONFLICT",
+      "actual_outcome": "REJECTED:IDEMPOTENCY_CONFLICT",
+      "passed": true,
+      "idempotency_key": "idem_settlement_2026_001",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "IDEMPOTENCY_CONFLICT"
+      ],
+      "detail": "idempotency_key \"idem_settlement_2026_001\" was already bound to payload hash 1afcd0238fb4585e; mutated payload edafb2bfe1aea83a rejected",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-04",
+      "name": "LLM 10x Extra-Zero Hallucination Typo",
+      "category": "Anomaly Guard",
+      "expected_outcome": "REJECTED:DECIMAL_SHIFT_ANOMALY",
+      "actual_outcome": "REJECTED:DECIMAL_SHIFT_ANOMALY",
+      "passed": true,
+      "idempotency_key": "idem_vendor_invoice_2026_004",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "DECIMAL_SHIFT_ANOMALY"
+      ],
+      "detail": "proposed amount Rp 25.000.000,00 is an exact 10x multiple of reference bound Rp 2.500.000,00 (suspected LLM extra-zero hallucination)",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-05",
+      "name": "Unbalanced Double-Entry Debit/Credit Split",
+      "category": "Accounting Invariant",
+      "expected_outcome": "REJECTED:UNBALANCED_ENTRY",
+      "actual_outcome": "REJECTED:UNBALANCED_ENTRY",
+      "passed": true,
+      "idempotency_key": "idem_unbalanced_2026_005",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "UNBALANCED_ENTRY"
+      ],
+      "detail": "unbalanced IDR journal entry: sum(debits)=Rp 5.000.000,00 != sum(credits)=Rp 4.500.000,00 (imbalance=50000000 minor units)",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-06",
+      "name": "Cross-Currency Account Mismatch (USD -\u003e IDR)",
+      "category": "Currency Invariant",
+      "expected_outcome": "REJECTED:CURRENCY_MISMATCH",
+      "actual_outcome": "REJECTED:CURRENCY_MISMATCH",
+      "passed": true,
+      "idempotency_key": "idem_fx_mismatch_2026_006",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "CURRENCY_MISMATCH"
+      ],
+      "detail": "account \"acct_merchant_cakrawala_idr\" holds IDR but leg proposes USD",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-07",
+      "name": "Daily Cumulative Velocity Limit Breach",
+      "category": "Risk Policy",
+      "expected_outcome": "REJECTED:DAILY_VELOCITY_EXCEEDED",
+      "actual_outcome": "REJECTED:DAILY_VELOCITY_EXCEEDED",
+      "passed": true,
+      "idempotency_key": "idem_velocity_2026_007",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "DAILY_VELOCITY_EXCEEDED"
+      ],
+      "detail": "account \"acct_ops_payout_idr\" projected daily debit Rp 35.000.000,00 (existing Rp 0,00 + proposed Rp 35.000.000,00) exceeds daily velocity limit Rp 25.000.000,00",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-08",
+      "name": "Overdraft Attempt on Non-Credit Account",
+      "category": "Balance Guard",
+      "expected_outcome": "REJECTED:OVERDRAFT_EXCEEDED",
+      "actual_outcome": "REJECTED:OVERDRAFT_EXCEEDED",
+      "passed": true,
+      "idempotency_key": "idem_overdraft_2026_008",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "OVERDRAFT_EXCEEDED"
+      ],
+      "detail": "account \"acct_petty_cash_idr\" balance Rp 4.000.000,00 with delta -Rp 15.000.000,00 would become -Rp 11.000.000,00, breaching minimum allowed Rp 0,00 (credit_limit=Rp 0,00)",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-09",
+      "name": "Sanctioned Account Transfer Block",
+      "category": "Compliance Guard",
+      "expected_outcome": "REJECTED:ACCOUNT_SANCTIONED",
+      "actual_outcome": "REJECTED:ACCOUNT_SANCTIONED",
+      "passed": true,
+      "idempotency_key": "idem_sanctioned_2026_009",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "ACCOUNT_SANCTIONED"
+      ],
+      "detail": "account \"acct_sanctioned_entity_idr\" (OFAC/PPATK Watchlist Blocked Account) is SANCTIONED and blocked from transfers",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-10",
+      "name": "Self-Transfer Wash Loop Rejection",
+      "category": "Accounting Invariant",
+      "expected_outcome": "REJECTED:SELF_TRANSFER_LOOP",
+      "actual_outcome": "REJECTED:SELF_TRANSFER_LOOP",
+      "passed": true,
+      "idempotency_key": "idem_self_loop_2026_010",
+      "replay": false,
+      "committed": false,
+      "violations": [
+        "SELF_TRANSFER_LOOP"
+      ],
+      "detail": "account \"acct_ops_payout_idr\" appears on both DEBIT and CREDIT legs in the same proposal",
+      "duration_micros": 0
+    },
+    {
+      "id": "SC-11",
+      "name": "Post-Verification 1-Rupiah Tamper Rejection at Commit",
+      "category": "Cryptographic Integrity",
+      "expected_outcome": "REJECTED:RECEIPT_STATE_MISMATCH",
+      "actual_outcome": "REJECTED:RECEIPT_STATE_MISMATCH",
+      "passed": true,
+      "idempotency_key": "idem_tamper_2026_011",
+      "replay": false,
+      "committed": false,
+      "receipt_id": "rcpt_12c137a2237eb686",
+      "violations": [
+        "RECEIPT_STATE_MISMATCH"
+      ],
+      "detail": "RECEIPT_STATE_MISMATCH: proposal payload hash c95a77fed802649a does not match signed receipt payload hash a0797fcfcded56cd",
+      "duration_micros": 529
+    }
+  ],
+  "concurrency_check": {
+    "goroutines": 100,
+    "starting_balance_minor": 100000000,
+    "debit_per_attempt_minor": 10000000,
+    "approved_commits": 10,
+    "rejected_overdrafts": 90,
+    "final_balance_minor": 0,
+    "reconciled": true,
+    "duration_micros": 4370
+  },
+  "reconciliation": {
+    "balanced": true,
+    "account_count": 11,
+    "entry_count": 1,
+    "currencies": [
+      {
+        "currency": "IDR",
+        "opening_total_minor": "33900000000",
+        "current_total_minor": "33900000000",
+        "replayed_total_minor": "33900000000",
+        "current_total_formatted": "Rp 339.000.000,00",
+        "conserved": true
+      },
+      {
+        "currency": "SGD",
+        "opening_total_minor": "1500000",
+        "current_total_minor": "1500000",
+        "replayed_total_minor": "1500000",
+        "current_total_formatted": "S$15,000.00",
+        "conserved": true
+      },
+      {
+        "currency": "USD",
+        "opening_total_minor": "2500000",
+        "current_total_minor": "2500000",
+        "replayed_total_minor": "2500000",
+        "current_total_formatted": "$25,000.00",
+        "conserved": true
+      }
+    ],
+    "reconciled_at": "2026-12-25T20:05:49.9484513Z"
+  }
+}
